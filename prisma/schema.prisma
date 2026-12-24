@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+enum InquiryStatus {
+  NEW
+  CONTACTED
+  IN_PROGRESS
+  COMPLETED
+}
+model AdminUser {
+  id           String   @id @default(uuid()) @db.Char(36)
+  email        String   @unique @db.VarChar(254)
+  passwordHash String   @db.VarChar(100)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+model Service {
+  id           String   @id @default(uuid()) @db.Char(36)
+  title        String   @db.VarChar(160)
+  slug         String   @unique @db.VarChar(160)
+  description  String   @db.Text
+  features     Json
+  technologies Json
+  benefits     Json
+  published    Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  inquiries    Inquiry[]
+  @@index([published, sortOrder])
+}
+model Product {
+  id           String   @id @default(uuid()) @db.Char(36)
+  title        String   @db.VarChar(160)
+  description  String   @db.Text
+  imageUrl     String?  @db.VarChar(2048)
+  link         String?  @db.VarChar(2048)
+  technologies Json
+  published    Boolean  @default(false)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  @@index([published, sortOrder])
+}
+model Project {
+  id           String   @id @default(uuid()) @db.Char(36)
+  title        String   @db.VarChar(160)
+  description  String   @db.Text
+  imageUrl     String?  @db.VarChar(2048)
+  link         String?  @db.VarChar(2048)
+  technologies Json
+  published    Boolean  @default(false)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  @@index([published, sortOrder])
+}
+model Inquiry {
+  id          String        @id @default(uuid()) @db.Char(36)
+  name        String        @db.VarChar(120)
+  email       String        @db.VarChar(254)
+  phone       String        @db.VarChar(30)
+  company     String?       @db.VarChar(160)
+  serviceId   String?       @db.Char(36)
+  service     Service?      @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  serviceName String        @db.VarChar(160)
+  budget      String?       @db.VarChar(100)
+  message     String        @db.Text
+  status      InquiryStatus @default(NEW)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  emails      InquiryEmail[]
+  @@index([status, createdAt])
+  @@index([serviceId])
+  @@index([createdAt])
+}
+
+enum EmailKind {
+  CLIENT_CONFIRMATION
+  COMPANY_NOTIFICATION
+}
+enum EmailStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+}
+model InquiryEmail {
+  id            String      @id @default(uuid()) @db.Char(36)
+  inquiryId     String      @db.Char(36)
+  inquiry       Inquiry     @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  kind          EmailKind
+  status        EmailStatus @default(PENDING)
+  attempts      Int         @default(0)
+  nextAttemptAt DateTime    @default(now())
+  leaseUntil    DateTime?
+  leaseToken    String?     @db.Char(36)
+  sentAt        DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  @@unique([inquiryId, kind])
+  @@index([status, nextAttemptAt])
+  @@index([status, leaseUntil])
+}

@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
+import { db } from '../database/client';
+import { signIn,me } from '../controllers/auth';
+import { requireAdmin } from '../middleware/auth';
+import { catalogRouter } from '../controllers/catalog';
+import { inquiryRouter } from '../controllers/inquiries';
+export const api=Router();
+api.get('/health',async(_req,res)=>{try{await db.$queryRaw`SELECT 1`;res.json({status:'ok',database:'connected'});}catch{res.status(503).json({status:'unavailable',database:'disconnected'});}});
+api.post('/auth/login',rateLimit({windowMs:15*60*1000,limit:10,standardHeaders:true,legacyHeaders:false,message:{error:'Too many login attempts. Try again later.'}}),signIn);
+api.get('/auth/me',requireAdmin,me);
+for(const kind of ['services','products','projects'] as const)api.use('/'+kind,catalogRouter(kind));
+api.use('/inquiries',inquiryRouter);
+api.get('/admin/overview',requireAdmin,async(_req,res)=>{const [services,products,projects,inquiries,newInquiries]=await db.$transaction([db.service.count(),db.product.count(),db.project.count(),db.inquiry.count(),db.inquiry.count({where:{status:'NEW'}})]);res.json({services,products,projects,inquiries,newInquiries});});
