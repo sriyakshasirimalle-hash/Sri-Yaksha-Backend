@@ -10,7 +10,8 @@
     "db:seed": "node --import tsx prisma/seed.ts",
     "test": "node --test tests/integration.mjs",
     "mail:verify": "node --import tsx src/utils/verify-mail.ts",
-    "test:email": "node --test tests/email.mjs"
+    "test:email": "node --test tests/email.mjs",
+    "render-build": "npm install && npm run build"
   },
   "engines": {
     "node": ">=22"
